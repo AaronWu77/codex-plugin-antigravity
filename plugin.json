@@ -1,0 +1,12 @@
+{
+  "name": "codex",
+  "displayName": "Codex",
+  "version": "0.2.0",
+  "logo": "assets/logo.svg",
+  "description": "Collaborate with OpenAI Codex (gpt-6.2-astra & gpt-6.2-sol) from Antigravity: anti-defensive task delegation, code review, plus a live sidebar monitor for 7d/5h quota, token usage, and recent requests.",
+  "suggestedPrompts": [
+    "打开 Codex 监控面板查看当前 7d 额度和今日用量",
+    "用 Codex (6.2-Sol) 评审我当前未提交的代码改动",
+    "让 Codex (6.2-Astra) 帮我深度排查这个问题的根因"
+  ]
+}

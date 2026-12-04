@@ -1,0 +1,22 @@
+THIRD-PARTY & UPSTREAM ATTRIBUTION NOTICE
+
+This repository (`AaronWu77/codex-plugin-antigravity`) builds upon and extends the
+following open-source projects:
+
+1. codex-plugin-antigravity (Upstream)
+   - Repository: https://github.com/vacuityv/codex-plugin-antigravity
+   - License: MIT License
+   - Contribution: Original Antigravity Codex runner, slash commands, skills, and
+     subagent integration architecture.
+
+2. openai/codex-plugin-cc
+   - Repository: https://github.com/openai/codex-plugin-cc
+   - Contribution: Original inspiration for integrating OpenAI Codex CLI into
+     agentic coding hosts.
+
+3. Runtime Dependencies
+   - `@modelcontextprotocol/sdk` & `@modelcontextprotocol/ext-apps` (MCP server & UI)
+   - `zod` (Schema validation)
+   - `esbuild` (Dashboard UI bundler)
+
+All original copyright notices and MIT license terms are preserved in `LICENSE`.

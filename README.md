@@ -1,145 +1,110 @@
-# Codex plugin for Antigravity
+<div align="center">
 
-Use **OpenAI Codex** from inside **Google Antigravity** for code review and task delegation — without leaving the agent you already work with.
+<img src="assets/logo.svg" width="88" height="88" alt="Codex Plugin Logo" />
 
-Same idea as [`openai/codex-plugin-cc`](https://github.com/openai/codex-plugin-cc) (which brings Codex into Claude Code), ported to a different host: here the host is **Antigravity** (the IDE / 2.0 app / `agy` CLI) and it shells out to your local `codex` CLI.
+# Codex Plugin for Antigravity
 
-## How it works in Antigravity
+**Collaborate with OpenAI Codex (`gpt-6.2-astra` & `gpt-6.2-sol`) directly inside Google Antigravity**
 
-The interface is a **skill**. Whichever surface you use, you drive it in natural language:
+**English (Current)** | [简体中文](./docs/README.zh-CN.md)
 
-> **“review these changes with Codex”**, **“ask Codex to fix the failing test”**, **“get a second opinion from Codex on this design.”**
+Task Delegation · Read-Only & Adversarial Code Review · Live MCP Quota & Token Monitor · Multi-Provider Routing · SSH Remote Usage Merge
 
-The `codex` skill activates, and the Antigravity agent runs the bundled Node runner in the terminal, which drives `codex exec`. Codex's output comes back verbatim.
+[**Changelog**](./CHANGELOG.md) · [**Attribution (NOTICE)**](./NOTICE) · [**Releases**](https://github.com/AaronWu77/codex-plugin-antigravity/releases) · [**Issues**](https://github.com/AaronWu77/codex-plugin-antigravity/issues)
 
-What each surface loads from the bundle (verified with `agy plugin validate`):
+<p>
+  <img src="https://img.shields.io/badge/Version-0.2.0-0f172a?style=flat-square" alt="Version 0.2.0" />
+  <img src="https://img.shields.io/badge/Node-%3E%3D22.0.0-1e293b?style=flat-square" alt="Node >= 22.0.0" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS%20%7C%20Linux-1e293b?style=flat-square" alt="Platform" />
+  <a href="https://github.com/AaronWu77/codex-plugin-antigravity/actions"><img src="https://img.shields.io/github/actions/workflow/status/AaronWu77/codex-plugin-antigravity/ci.yml?branch=main&style=flat-square&label=CI" alt="CI Status" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-2563eb?style=flat-square" alt="License: MIT" /></a>
+  <a href="./NOTICE"><img src="https://img.shields.io/badge/Upstream-vacuityv%2Fcodex--plugin--antigravity-8b5cf6?style=flat-square" alt="Upstream Attribution" /></a>
+</p>
 
-| Surface | skills | agents | commands |
-|---|:--:|:--:|:--:|
-| **`agy` CLI** | ✅ | ✅ | ✅ (converted to skills) |
-| **Antigravity 2.0 app / IDE** | ✅ | — | — |
+</div>
 
-(agy CLI row verified with `agy plugin validate`; the app row reflects the official 2.0 plugin docs, which list plugin components as skills / rules / mcp / hooks — the app is driven by the `codex` skill either way.)
+> **Non-Affiliation & Trademark Disclaimer**
+>
+> **This is an independent open-source project and is not affiliated with or endorsed by Google LLC or OpenAI.**
+> References to "Antigravity", "OpenAI", and "Codex" are strictly for compatibility and descriptive purposes.
 
-So on the `agy` CLI you *additionally* get `/codex:*` slash commands (see below); in the 2.0 app / IDE you use natural language, which triggers the same `codex` skill. The same bundle also works in Claude Code.
+---
 
-## What you can ask for
+## Highlights
 
-| Say something like… | What runs |
-|---|---|
-| “Is Codex set up?” | `codex-runner setup` |
-| “Review my changes with Codex” / “…against main” | `codex exec review [--base …]` (read-only) |
-| “Adversarially review this design with Codex” | a design-challenge review |
-| “Delegate this to Codex” / “ask Codex to fix X” | `codex exec` (read-only; `--write` to edit) |
-| “How’s the Codex job?” / “show the result” / “cancel it” | background job `status` / `result` / `cancel` |
+- **Codex Monitor MCP Dashboard (`mcp/`)**: Interactive side-pane dashboard (`codex_dashboard`) displaying 5h/7d quota capsules, reset vouchers, today/7d/total token consumption, and expandable recent request cards with `Input / Output / Cache W / Cache R` breakdowns.
+- **Anti-Defensive Task & Review Delegation**: Ask Antigravity in natural language (or `/codex:*` commands on `agy` CLI) to run read-only reviews, adversarial design critiques, or `--write` implementation tasks via `codex exec`.
+- **Multi-Provider Support**: Works out of the box with ChatGPT OAuth (`gpt-6.2-astra` / `gpt-6.2-sol`) and custom OpenAI-compatible API providers with local secret redaction.
+- **SSH Remote Usage Merge + Auto-Polling**: Optionally aggregate usage from a remote Linux dev host (`config --remote-host <ssh-host>`). When the remote host is offline or rebooting, the dashboard automatically polls every `10s` until reconnected.
+- **Reliable Job Tracking**: Persists `sessionId` on `thread.started`, falls back to rollout `.jsonl` tail metrics for running/failed jobs, deduplicates `WS` vs. local plugin cards, and prevents Windows `codex exec` stdin exit hangs.
 
-## Performance & background jobs
-
-Codex is a real autonomous agent, so a non-trivial task (generating files, a refactor, anything with `--write`) legitimately takes **1–3 minutes** — that is Codex working, not the plugin hanging.
-
-- The runner uses `codex exec` (non-interactive) with a `-s` sandbox, so **Codex never pauses for an approval prompt and never waits on stdin**. A foreground run that looks "stuck" is just Codex still thinking. You do **not** need `--dangerously-bypass-approvals-and-sandbox` (the plugin deliberately avoids it — `-s workspace-write` is the safer path and is enough to write files).
-- **A foreground run blocks the terminal** until Codex finishes. That's fine for quick read-only questions.
-- For **`--write` or long / multi-step work, use the background mode**: the runner returns a job ID immediately, then you check `status` and fetch `result`. In Antigravity, just say *"…in the background"* (e.g. "generate the dashboard with Codex in the background"), and the `codex` skill runs it detached and reports the job ID.
-
-Background jobs are tracked on disk under `${CODEX_HOME:-~/.codex}/antigravity-plugin/jobs/`, so `status` / `result` / `cancel` keep working across separate calls and restarts.
+---
 
 ## Requirements
 
-- **OpenAI Codex CLI** — `npm install -g @openai/codex`
-- A **ChatGPT subscription (incl. Free) or an OpenAI API key** — usage counts toward your Codex limits
-- **Node.js 18.18+**
-- **Google Antigravity** (IDE, 2.0 app, or the `agy` CLI)
+- **OpenAI Codex CLI**: `npm install -g @openai/codex` (signed in via `codex login` or configured API provider)
+- **Node.js**: `>= 22.0.0`
+- **Google Antigravity**: Desktop / IDE / `agy` CLI
 
-## Install
+---
 
-First get the bundle:
+## Installation
 
-```bash
-git clone https://github.com/vacuityv/codex-plugin-antigravity.git
-cd codex-plugin-antigravity
-```
-
-Then install it into whichever Antigravity surface you use.
-
-### A. `agy` CLI — use the plugin manager (recommended)
+### Option 1: Install into Antigravity Plugins Directory
 
 ```bash
-agy plugin install ./plugins/codex
-agy plugin list          # should show "codex" with components: skills, agents, commands
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git ~/.gemini/config/plugins/codex
+cd ~/.gemini/config/plugins/codex
+npm ci
 ```
 
-To update later: `git pull` in this repo, then re-run `agy plugin install ./plugins/codex`. To remove: `agy plugin uninstall codex`.
+On Windows PowerShell:
 
-### B. Antigravity 2.0 app / IDE — copy into the global plugins folder
+```powershell
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git "$env:USERPROFILE\.gemini\config\plugins\codex"
+Set-Location "$env:USERPROFILE\.gemini\config\plugins\codex"
+npm ci
+```
+
+### Option 2: Verify Setup
 
 ```bash
-mkdir -p ~/.gemini/config/plugins
-cp -r plugins/codex ~/.gemini/config/plugins/codex
+node scripts/codex-runner.mjs setup
 ```
 
-Restart Antigravity, then run `/skills` — you should see **`codex`**. This makes it active in every workspace.
+---
 
-### C. Single workspace only — copy into the project
+## Quick Usage
+
+| Intent in Antigravity | Underlying Runner / Tool |
+|---|---|
+| Open the quota & token monitor | MCP tool `codex_dashboard` |
+| Check Codex CLI & auth status | `node scripts/codex-runner.mjs setup` |
+| Read-only code review | `node scripts/codex-runner.mjs review [--base main]` |
+| Adversarial design review | `node scripts/codex-runner.mjs adversarial-review` |
+| Delegate diagnosis or edits | `node scripts/codex-runner.mjs task [--write] [--background] "<prompt>"` |
+| Configure remote SSH host | `node scripts/codex-runner.mjs config --remote-host <host> --merge-remote on` |
+
+All local settings, credentials, and job logs are stored strictly on your machine under `${CODEX_HOME:-~/.codex}/antigravity-plugin/`.
+
+---
+
+## Development & Tests
 
 ```bash
-mkdir -p /path/to/your/project/.agents/plugins
-cp -r plugins/codex /path/to/your/project/.agents/plugins/codex
+npm ci
+npm run build:ui   # Bundles mcp/ui/* into mcp/dist/dashboard.html
+npm run check      # Syntax-checks all runtime & MCP scripts
+npm test           # Runs node --test tests/*.test.mjs
 ```
 
-### Then verify
+---
 
-In Antigravity, run `/skills` (you should see `codex`), then ask: **“check if Codex is set up.”** If Codex is installed but not logged in, run `codex login` in a terminal.
+## Acknowledgements
 
-> Prefer a symlink so `git pull` updates the plugin in place (methods B/C):
-> `ln -s "$(pwd)/plugins/codex" ~/.gemini/config/plugins/codex`
+Special thanks to the open-source authors and contributors whose work made this plugin possible:
 
-## Slash commands (`agy` CLI / Claude Code)
+- **[`vacuityv/codex-plugin-antigravity`](https://github.com/vacuityv/codex-plugin-antigravity)** — for creating the original Antigravity Codex plugin, runner architecture, skills, and slash commands.
+- **[`openai/codex-plugin-cc`](https://github.com/openai/codex-plugin-cc)** — for pioneering the Codex agent integration pattern.
 
-On the `agy` CLI and in Claude Code, the bundled `commands/` become real slash commands (the CLI converts them to skills on import):
-
-```
-/codex:setup
-/codex:review [--base <ref>] [--background]
-/codex:adversarial-review [--base <ref>] [focus …]
-/codex:rescue [--write] [--background] <what codex should do>
-/codex:status | /codex:result | /codex:cancel
-```
-
-In the Antigravity 2.0 app / IDE, use natural language instead (it triggers the same `codex` skill).
-
-## Runtime design
-
-Everything runs through one host-agnostic entrypoint, `scripts/codex-runner.mjs`, which shells out to `codex exec`:
-
-- **review / adversarial-review** → `codex exec review [--uncommitted | --base <ref>]` (adversarial folds a design-challenge prompt + your focus into the review instructions). Always read-only.
-- **task** → `codex exec [-s read-only|workspace-write] [resume --last] -o <file> "<prompt>"`; the final message is captured reliably via `-o`.
-- **background jobs** → the runner detaches a child process, tracks it under `${CODEX_HOME:-~/.codex}/antigravity-plugin/jobs/`, and `status` / `result` / `cancel` read that store.
-
-Because the runner only depends on the `codex` binary (not on any IDE internals), the same runtime works from Antigravity, the `agy` CLI, Claude Code, or a plain terminal.
-
-## Environment variables
-
-- `CODEX_BIN` — path to the codex binary, if it is not on `PATH`.
-- `CODEX_HOME` — Codex home dir (defaults to `~/.codex`); also where background jobs are stored.
-
-## Layout
-
-```
-.claude-plugin/marketplace.json        # marketplace entry (agy CLI / Claude Code)
-plugins/codex/
-  plugin.json                          # Antigravity plugin manifest
-  .claude-plugin/plugin.json           # Claude-Code-compatible manifest
-  skills/
-    codex/SKILL.md                     # ← the interface in the Antigravity IDE/app
-    codex-cli-runtime/SKILL.md         # internal runtime contract
-    gpt-5-prompting/SKILL.md           # internal prompt-shaping guidance
-  commands/                            # /codex:* slash commands (agy CLI / Claude Code only)
-  agents/codex-rescue.md               # forwarding subagent (agy CLI / Claude Code only)
-  scripts/
-    codex-runner.mjs                   # the companion runtime
-    lib/{codex,git,jobs}.mjs
-```
-
-## License
-
-MIT — see [LICENSE](LICENSE).
+See [`NOTICE`](./NOTICE) and [`LICENSE`](./LICENSE) for full attribution and MIT License details.
