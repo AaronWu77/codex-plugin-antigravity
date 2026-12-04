@@ -41,7 +41,11 @@
 
 ## 安装方式
 
-Windows PowerShell：
+### 方式一：Antigravity Desktop 2.0 / IDE（全局安装，推荐）
+
+直接克隆到 Antigravity 全局插件目录并安装依赖（MCP 监控面板需要运行 `npm ci` 安装依赖）：
+
+**Windows PowerShell：**
 
 ```powershell
 git clone https://github.com/AaronWu77/codex-plugin-antigravity.git "$env:USERPROFILE\.gemini\config\plugins\codex"
@@ -49,7 +53,7 @@ Set-Location "$env:USERPROFILE\.gemini\config\plugins\codex"
 npm ci
 ```
 
-macOS / Linux：
+**macOS / Linux：**
 
 ```bash
 git clone https://github.com/AaronWu77/codex-plugin-antigravity.git ~/.gemini/config/plugins/codex
@@ -57,11 +61,44 @@ cd ~/.gemini/config/plugins/codex
 npm ci
 ```
 
-安装完成后可运行以下命令验证环境：
+完成后重启或按 `Ctrl + R` / `Cmd + R` 重载 Antigravity，输入 `/skills` 即可看到 **`codex`** 在所有工作区生效。
+
+### 方式二：`agy` CLI 安装
+
+```bash
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git
+cd codex-plugin-antigravity
+npm ci
+agy plugin install .
+agy plugin list
+```
+
+### 方式三：仅在单个项目工作区启用
+
+```bash
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git /path/to/your/project/.agents/plugins/codex
+cd /path/to/your/project/.agents/plugins/codex
+npm ci
+```
+
+### 验证安装
+
+在 Antigravity 中直接询问 **“检查 Codex 是否配置好”**，或在终端运行：
 
 ```bash
 node scripts/codex-runner.mjs setup
 ```
+
+---
+
+## Codex 沙箱与权限说明
+
+本插件通过非交互式 `codex exec` 调用 Codex CLI，默认不使用 `--dangerously-bypass-approvals-and-sandbox`：
+
+- **默认只读沙箱（`read-only`）**：`review`、`adversarial-review` 以及未加 `--write` 的 `task` 均运行在 `-s read-only` 模式下，仅可读取与分析代码，无法修改文件。
+- **工作区写入沙箱（`--write` / `workspace-write`）**：传入 `--write` 时启用 `-s workspace-write`，**仅允许修改当前工作目录（`cwd`）内的文件**。若未打开对应工作区、或需要修改 `cwd` 之外的目录（例如 `~/.gemini/` 或其他仓库），沙箱会拦截写入，需将 `cwd` 切换到目标目录后再执行。
+- **全权限模式（`--sandbox danger-full-access`）**：仅当在受信任环境中确实需要联网安装依赖或跨目录写入时，可显式传入 `--sandbox danger-full-access`。
+- **非 Git 目录与 Windows 兼容**：在非 Git 目录下 `codex-runner.mjs` 会自动补充 `--skip-git-repo-check`；Windows 下会自动关闭子进程 `stdin` 并在 `turn.completed` 后提供 `10s` 退出兜底，避免进程卡死。
 
 ---
 

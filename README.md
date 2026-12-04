@@ -50,15 +50,11 @@ Task Delegation · Read-Only & Adversarial Code Review · Live MCP Quota & Token
 
 ## Installation
 
-### Option 1: Install into Antigravity Plugins Directory
+### Option A: Antigravity Desktop 2.0 / IDE (Global — Recommended)
 
-```bash
-git clone https://github.com/AaronWu77/codex-plugin-antigravity.git ~/.gemini/config/plugins/codex
-cd ~/.gemini/config/plugins/codex
-npm ci
-```
+Clone directly into Antigravity's global plugins directory and install runtime dependencies (`npm ci` is required for the MCP Monitor server):
 
-On Windows PowerShell:
+**Windows PowerShell:**
 
 ```powershell
 git clone https://github.com/AaronWu77/codex-plugin-antigravity.git "$env:USERPROFILE\.gemini\config\plugins\codex"
@@ -66,11 +62,52 @@ Set-Location "$env:USERPROFILE\.gemini\config\plugins\codex"
 npm ci
 ```
 
-### Option 2: Verify Setup
+**macOS / Linux:**
+
+```bash
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git ~/.gemini/config/plugins/codex
+cd ~/.gemini/config/plugins/codex
+npm ci
+```
+
+Reload or restart Antigravity (`Ctrl + R` / `Cmd + R`), then run `/skills` to confirm **`codex`** is active across all workspaces.
+
+### Option B: `agy` CLI
+
+```bash
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git
+cd codex-plugin-antigravity
+npm ci
+agy plugin install .
+agy plugin list
+```
+
+### Option C: Single Workspace Only
+
+```bash
+git clone https://github.com/AaronWu77/codex-plugin-antigravity.git /path/to/your/project/.agents/plugins/codex
+cd /path/to/your/project/.agents/plugins/codex
+npm ci
+```
+
+### Verify Setup
+
+In Antigravity, ask **"check if Codex is set up"**, or run in terminal:
 
 ```bash
 node scripts/codex-runner.mjs setup
 ```
+
+---
+
+## Codex Sandbox & Permissions
+
+`codex-runner.mjs` drives `codex exec` non-interactively without `--dangerously-bypass-approvals-and-sandbox`:
+
+- **Default (`read-only`)**: `review`, `adversarial-review`, and `task` (without `--write`) run in `-s read-only`. Codex can inspect files and run read-only checks, but cannot modify files.
+- **File Edits (`--write` / `workspace-write`)**: Passing `--write` switches to `-s workspace-write`. Writes are strictly scoped to the current working directory (`cwd`); attempts to write outside `cwd` (e.g., `~/.gemini/` or another repository) will be blocked by the Codex sandbox unless `cwd` is set to that directory.
+- **Trusted Full Access (`--sandbox danger-full-access`)**: If a task requires network access (e.g., installing packages) or cross-directory writes in a trusted environment, pass `--sandbox danger-full-access` explicitly.
+- **Non-Git & Windows Behavior**: Outside a Git repository, `codex-runner.mjs` automatically passes `--skip-git-repo-check`. On Windows, `stdin` is closed immediately and a `10s` post-`turn.completed` safeguard prevents `codex exec` from hanging on exit.
 
 ---
 
