@@ -50,28 +50,44 @@ export function loadSettings() {
     if (fs.existsSync(p)) {
       const raw = JSON.parse(fs.readFileSync(p, "utf8"));
       return {
-        taskModel: ALLOWED_MODELS.includes(raw.taskModel) ? raw.taskModel : DEFAULT_SETTINGS.taskModel,
-        reviewModel: ALLOWED_MODELS.includes(raw.reviewModel) ? raw.reviewModel : DEFAULT_SETTINGS.reviewModel,
+        taskModel: typeof raw.taskModel === "string" && raw.taskModel.trim() ? raw.taskModel.trim() : DEFAULT_SETTINGS.taskModel,
+        reviewModel: typeof raw.reviewModel === "string" && raw.reviewModel.trim() ? raw.reviewModel.trim() : DEFAULT_SETTINGS.reviewModel,
         defaultEffort: ALLOWED_EFFORTS.includes(raw.defaultEffort) ? raw.defaultEffort : DEFAULT_SETTINGS.defaultEffort,
         antiDefensive: typeof raw.antiDefensive === "boolean" ? raw.antiDefensive : DEFAULT_SETTINGS.antiDefensive,
         mergeRemote: typeof raw.mergeRemote === "boolean" ? raw.mergeRemote : DEFAULT_SETTINGS.mergeRemote,
-        remoteHost: typeof raw.remoteHost === "string" && raw.remoteHost.trim() ? raw.remoteHost.trim() : DEFAULT_SETTINGS.remoteHost
+        remoteHost: typeof raw.remoteHost === "string" && raw.remoteHost.trim() ? raw.remoteHost.trim() : DEFAULT_SETTINGS.remoteHost,
+        providerModels: raw.providerModels && typeof raw.providerModels === "object" && !Array.isArray(raw.providerModels) ? raw.providerModels : {}
       };
     }
   } catch {
     // ignore corrupt file and fall back to defaults
   }
-  return { ...DEFAULT_SETTINGS };
+  return { ...DEFAULT_SETTINGS, providerModels: {} };
+}
+
+function normalizeModelChoice(input, fallback) {
+  const s = String(input ?? "").trim();
+  if (!s) return fallback;
+  return MODEL_ALIASES.get(s.toLowerCase().replace(/\s+/g, "")) || s;
 }
 
 export function saveSettings(patch) {
   const current = loadSettings();
-  const next = { ...current };
-  if (patch.taskModel !== undefined) {
-    next.taskModel = resolveModel(patch.taskModel, current.taskModel);
-  }
-  if (patch.reviewModel !== undefined) {
-    next.reviewModel = resolveModel(patch.reviewModel, current.reviewModel);
+  const next = { ...current, providerModels: { ...(current.providerModels || {}) } };
+  const targetProvider = typeof patch.provider === "string" && patch.provider.trim() ? patch.provider.trim() : "";
+  if (targetProvider && targetProvider !== "chatgpt") {
+    const prev = next.providerModels[targetProvider] || {};
+    const entry = { ...prev };
+    if (patch.taskModel !== undefined) entry.taskModel = normalizeModelChoice(patch.taskModel, prev.taskModel);
+    if (patch.reviewModel !== undefined) entry.reviewModel = normalizeModelChoice(patch.reviewModel, prev.reviewModel);
+    next.providerModels[targetProvider] = entry;
+  } else {
+    if (patch.taskModel !== undefined) {
+      next.taskModel = resolveModel(patch.taskModel, current.taskModel);
+    }
+    if (patch.reviewModel !== undefined) {
+      next.reviewModel = resolveModel(patch.reviewModel, current.reviewModel);
+    }
   }
   if (patch.defaultEffort !== undefined) {
     next.defaultEffort = resolveEffort(patch.defaultEffort, current.defaultEffort);

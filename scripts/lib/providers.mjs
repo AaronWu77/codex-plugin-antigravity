@@ -209,9 +209,11 @@ export function resolveRoute(provider, flags, fallbackModel, settings) {
     return { model: resolveModel(flags.model, fallbackModel), effort: resolveEffort(flags.effort, settings.defaultEffort) };
   }
   const match = name => provider.models.find(m => m.alias === name) ?? provider.models.find(m => m.id === name);
-  const model = flags.model ? match(flags.model) : match(fallbackModel) ?? provider.models[0];
+  const saved = settings.providerModels?.[provider.id];
+  const preferred = flags.model || (fallbackModel === settings.reviewModel ? saved?.reviewModel : saved?.taskModel) || fallbackModel;
+  const model = flags.model ? match(flags.model) : match(preferred) ?? provider.models[0];
   if (!model) throw new Error("Unknown model for " + provider.label + ". Available aliases: " + provider.models.map(m => m.alias).join(", "));
-  return { model: model.id, effort: resolveEffort(flags.effort, model.effort) };
+  return { model: model.id, effort: resolveEffort(flags.effort, settings.defaultEffort || model.effort) };
 }
 
 function destinationKeys(provider) {

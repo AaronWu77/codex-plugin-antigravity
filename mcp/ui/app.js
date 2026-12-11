@@ -550,21 +550,32 @@ function renderUnsafe() {
             </button>
           </div>
         </div>
-        <div class="config-rows" ${oauth ? "" : "hidden"}>
+        <div class="config-rows">
+          ${(() => {
+            const opts = oauth
+              ? [{ val: "gpt-6.2-astra", label: "6.2-Astra" }, { val: "gpt-6.2-sol", label: "6.2-Sol" }]
+              : (route.models || []).map(m => ({ val: m.alias || m.id, label: m.alias || m.id, title: m.id }));
+            const saved = oauth ? null : settings.providerModels?.[route.id];
+            const pickActive = (pref) => {
+              if (oauth) return pref;
+              const hit = opts.find(o => o.val === pref || o.title === pref);
+              return hit ? hit.val : (opts[0]?.val || "");
+            };
+            const activeTask = pickActive(saved?.taskModel || settings.taskModel);
+            const activeReview = pickActive(saved?.reviewModel || settings.reviewModel);
+            const renderBtns = (active) => opts.length
+              ? opts.map(o => `<button class="seg-btn ${active === o.val ? "active" : ""}" data-val="${esc(o.val)}"${o.title ? ` title="${esc(o.title)}"` : ""}>${esc(o.label)}</button>`).join("")
+              : `<span class="config-empty">请先在「管理线路」中添加模型</span>`;
+            return `
           <div class="config-row">
             <span class="config-label">Task 主力模型</span>
-            <div class="seg-group" data-setting="taskModel">
-              <button class="seg-btn ${settings.taskModel === "gpt-6.2-astra" ? "active" : ""}" data-val="gpt-6.2-astra">6.2-Astra</button>
-              <button class="seg-btn ${settings.taskModel === "gpt-6.2-sol" ? "active" : ""}" data-val="gpt-6.2-sol">6.2-Sol</button>
-            </div>
+            <div class="seg-group" data-setting="taskModel">${renderBtns(activeTask)}</div>
           </div>
           <div class="config-row">
             <span class="config-label">Review 审查模型</span>
-            <div class="seg-group" data-setting="reviewModel">
-              <button class="seg-btn ${settings.reviewModel === "gpt-6.2-sol" ? "active" : ""}" data-val="gpt-6.2-sol">6.2-Sol</button>
-              <button class="seg-btn ${settings.reviewModel === "gpt-6.2-astra" ? "active" : ""}" data-val="gpt-6.2-astra">6.2-Astra</button>
-            </div>
-          </div>
+            <div class="seg-group" data-setting="reviewModel">${renderBtns(activeReview)}</div>
+          </div>`;
+          })()}
           <div class="config-row">
             <span class="config-label">默认思考强度</span>
             <div class="seg-group" data-setting="defaultEffort">
