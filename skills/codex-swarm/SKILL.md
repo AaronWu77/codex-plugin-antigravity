@@ -89,10 +89,10 @@ If anything fails or violates requirements, tag ONLY the responsible `@astra-<ow
    If `swarm_pane` is in your available skills, load it and write `<appData>/brain/<your conversation id>/.system_generated/swarm/plan.json` right after adding the workers (`goal.title`, `goal.line`, `tasks`, `threads` grouped by outcome). Prefix each worker's `tasks` label with its Codex model tag — e.g. `"[gpt-6.2-astra] Implement parser"` or `"[gpt-6.2-sol] Review diff"` — so the Swarm UI's Members tab shows the Codex model cleanly before narrow-pane truncation (the right-hand model column always displays the wrapper worker's Gemini model from `members.json`). Do not add a `narrator` when using `swarm_pane` unless the user explicitly asks for one by name; rewrite `plan.json` only when workers, ownership, or the goal changes.
 4. **Add the Codex workers** with `swarm{action:"add", name, brief, workspace?}`:
    - **Parallel `--write` authors in a git workspace**: pass `workspace:"share"` (or `"branch"` for an isolated clone) so each writer works in its own copy of the repository without colliding on the working tree or build artifacts. Have each `share` author commit its change in its workspace. Leave read-only investigators and `sol-verifier` on default `workspace:"inherit"`.
-   - **Wrapper Gemini model choice**: **leave `model` off `swarm{action:"add"}`** so wrapper workers run on your own Gemini model by default. Only pass `model` to `swarm add` if the user explicitly asks to pin the wrapper workers to a specific Gemini model. (Select the Codex model/provider/effort inside the worker's `codex-runner.mjs` command.)
+   - **Wrapper Gemini model choice**: **always pass `model:"gemini-4-hydrogen-low"`** to `swarm{action:"add"}` for all thin wrapper workers (and `monitor`) so wrapper shells consume minimal Gemini quota while Codex (`gpt-6.2-astra` / `gpt-6.2-sol`) does all the heavy work via `codex-runner.mjs`. Only use a different wrapper `model` if the user explicitly requests one or if `gemini-4-hydrogen-low` is unavailable in `swarm{action:"models"}`.
 5. **Add a stall monitor (if `swarm_monitor` is in your skill list)** in the same creation turn:
    ```
-   swarm{action:"add", name:"monitor",
+   swarm{action:"add", name:"monitor", model:"gemini-4-hydrogen-low",
          brief:"You are this swarm's stall monitor. Load the swarm_monitor skill and follow it. Post only to break a stall."}
    ```
    Do not load `swarm_monitor` yourself; do not brief, reply to, or kill `monitor` unless asked.
