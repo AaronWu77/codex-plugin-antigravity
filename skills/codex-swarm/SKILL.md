@@ -90,6 +90,7 @@ If anything fails or violates requirements, tag ONLY the responsible `@astra-<ow
 4. **Add the Codex workers** with `swarm{action:"add", name, brief, workspace?}`:
    - **Parallel `--write` authors in a git workspace**: pass `workspace:"share"` (or `"branch"` for an isolated clone) so each writer works in its own copy of the repository without colliding on the working tree or build artifacts. Have each `share` author commit its change in its workspace. Leave read-only investigators and `sol-verifier` on default `workspace:"inherit"`.
    - **Wrapper Gemini model choice**: **always pass `model:"gemini-4-hydrogen-low"`** to `swarm{action:"add"}` for all thin wrapper workers (and `monitor`) so wrapper shells consume minimal Gemini quota while Codex (`gpt-6.2-astra` / `gpt-6.2-sol`) does all the heavy work via `codex-runner.mjs`. Only use a different wrapper `model` if the user explicitly requests one or if `gemini-4-hydrogen-low` is unavailable in `swarm{action:"models"}`.
+   - **Self-contained briefs for lightweight wrappers**: Because wrapper workers run on `gemini-4-hydrogen-low`, the coordinator must spell out the exact `codex-runner.mjs` command, exact file ownership boundaries, and exact verification/test command in every brief so the lightweight wrapper never guesses or drifts.
 5. **Add a stall monitor (if `swarm_monitor` is in your skill list)** in the same creation turn:
    ```
    swarm{action:"add", name:"monitor", model:"gemini-4-hydrogen-low",
@@ -102,7 +103,7 @@ If anything fails or violates requirements, tag ONLY the responsible `@astra-<ow
 ## 4. Operating, Landing & Cleanup
 
 - **Read & wait cleanly**: Pass the highest `seq` you have actually read as `since` to `read_board{since:N}` and `swarm_wait{since:N}` (never the board head, or you can sleep through unseen messages).
-- **Land shared workspaces BEFORE `kill`**: `swarm{action:"kill", name}` is permanent and **deletes** a `share` or `branch` workspace. Before killing any author on `workspace:"share"` (and before unified `sol-verifier` verification across combined changes), land its committed branch into your working copy (merge or cherry-pick, or upload for review). Push to a remote only when the user explicitly asks.
+- **Land shared workspaces BEFORE `kill`**: `swarm{action:"kill", name}` is permanent and **deletes** a `share` or `branch` workspace. Before killing any author on `workspace:"share"` (and before unified `sol-verifier` verification across combined changes), land its committed branch into your working copy (merge or cherry-pick, or upload for review). **Complex landing, merge conflict resolution, and cross-worker integration decisions belong to `coordinator`** (or a dedicated Codex `--write` follow-up) — never let a `gemini-4-hydrogen-low` wrapper improvise conflict fixes. Push to a remote only when the user explicitly asks.
 - **Handling stalls & quota**:
   - If `monitor` posts `@coordinator [stall]`, read the cited `#seq`s and unblock the responsible worker by `@name` (do not reply to `monitor`).
   - If a wrapper worker hits Gemini quota/capacity exhaustion (or `[quota]` warning), switch its model with `swarm{action:"model", name, model}` (check `swarm{action:"models"}`) rather than `kill` + `add`, and tell the user why. Leave `model` off to fall back to your own model.
