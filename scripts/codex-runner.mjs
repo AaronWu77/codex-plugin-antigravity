@@ -187,7 +187,7 @@ function cmdReview(kind, tokens) {
   const { flags, rest } = parseFlags(tokens, ["base", "scope", "provider", "model", "effort"]);
   const settings = loadSettings();
   const provider = resolveProvider(flags.provider);
-  const { model, effort } = resolveRoute(provider, flags, settings.reviewModel, settings);
+  const { model, effort } = resolveRoute(provider, flags, settings.reviewModel, settings, "review");
 
   const focus = rest.join(" ").trim();
   const background = Boolean(flags.background);
@@ -253,7 +253,7 @@ function cmdTask(tokens) {
   const { flags, rest } = parseFlags(tokens, ["provider", "model", "effort", "sandbox", "resume"]);
   const settings = loadSettings();
   const provider = resolveProvider(flags.provider);
-  const { model, effort } = resolveRoute(provider, flags, settings.taskModel, settings);
+  const { model, effort } = resolveRoute(provider, flags, settings.taskModel, settings, "task");
 
   const prompt = rest.join(" ").trim();
   if (!prompt) {
