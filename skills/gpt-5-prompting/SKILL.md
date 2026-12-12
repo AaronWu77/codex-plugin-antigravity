@@ -1,10 +1,10 @@
 ---
 name: gpt-5-prompting
-description: Guidance for shaping sharp, anti-defensive prompts when Gemini delegates tasks or reviews to Codex (`gpt-6.2-astra` and `gpt-6.2-sol`). Use only to tighten the forwarded prompt.
+description: Guidance for shaping sharp, anti-defensive prompts when Gemini delegates tasks or reviews to Codex (`gpt-6.3-astra` and `gpt-6.2-sol`). Use only to tighten the forwarded prompt.
 disable-slash-command: true
 ---
 
-# Shaping Prompts for Codex (`gpt-6.2-astra` / `gpt-6.2-sol`)
+# Shaping Prompts for Codex (`gpt-6.3-astra` / `gpt-6.2-sol`)
 
 Codex performs best with a **specific, bounded, invariant-explicit** prompt. Use this guide to tighten the caller's request before forwarding — do not solve the task yourself first.
 

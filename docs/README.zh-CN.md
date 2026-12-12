@@ -4,7 +4,7 @@
 
 # Codex Plugin for Antigravity
 
-**在 Google Antigravity 中直接协同调用 OpenAI Codex（`gpt-6.2-astra` & `gpt-6.2-sol`）**
+**在 Google Antigravity 中直接协同调用 OpenAI Codex（`gpt-6.3-astra` & `gpt-6.2-sol`）**
 
 [English](../README.md) | **简体中文（当前）**
 
@@ -25,7 +25,7 @@
 
 - **Codex Monitor 监控面板（`mcp/`）**：基于 `@modelcontextprotocol/ext-apps` 的侧边栏实时面板（`codex_dashboard`），支持 5h/7d 限额胶囊、重置券提醒、今日/近7日/累计 Token 统计，以及可展开的最近请求详情（`Input / Output / Cache W / Cache R`）。
 - **反防御任务委派与代码审查**：通过自然语言（或在 `agy` CLI 中使用 `/codex:*`）触发只读代码审查、对抗式架构评审或 `--write` 自动修复任务。
-- **多线路 Provider 管理**：支持 ChatGPT OAuth（`gpt-6.2-astra` / `gpt-6.2-sol`）及自定义 OpenAI 兼容 API 线路，内置密钥脱敏与连通性测试。
+- **多线路 Provider 管理**：支持 ChatGPT OAuth（`gpt-6.3-astra` / `gpt-6.2-sol`）及自定义 OpenAI 兼容 API 线路，内置密钥脱敏与连通性测试。
 - **SSH 远端用量合并与断线轮询**：支持配置远端开发机（`config --remote-host <ssh-host>`）统一合并用量；当远端服务器离线或重启时，面板每 `10s` 自动轮询重连。
 - **高可靠后台任务与统计**：在 `thread.started` 时提前落盘 `sessionId`，为运行中/失败任务自动回退读取 rollout `.jsonl` 用量，消除 `WS` 与 `本地` 重复卡片，并修复 Windows 下 `codex exec` 完成后卡死不退出的问题。
 

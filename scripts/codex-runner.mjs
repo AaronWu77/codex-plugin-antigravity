@@ -5,7 +5,7 @@
 //   setup                check the codex CLI is installed + authenticated
 //   review               read-only code review (defaults to gpt-6.2-sol, effort=high)
 //   adversarial-review   design-challenging review (defaults to gpt-6.2-sol, effort=high)
-//   task                 delegate coding/diagnosis (defaults to gpt-6.2-astra, effort=high)
+//   task                 delegate coding/diagnosis (defaults to gpt-6.3-astra, effort=high)
 //   status / result / cancel   manage foreground & background jobs
 //   config               inspect or update default models, effort, and anti-defensive mode
 import { spawn } from "node:child_process";

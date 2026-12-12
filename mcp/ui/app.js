@@ -553,7 +553,7 @@ function renderUnsafe() {
         <div class="config-rows">
           ${(() => {
             const opts = oauth
-              ? [{ val: "gpt-6.2-astra", label: "6.2-Astra" }, { val: "gpt-6.2-sol", label: "6.2-Sol" }]
+              ? [{ val: "gpt-6.3-astra", label: "6.3-Astra" }, { val: "gpt-6.2-sol", label: "6.2-Sol" }]
               : (route.models || []).map(m => ({ val: m.alias || m.id, label: m.alias || m.id, title: m.id }));
             const saved = oauth ? null : settings.providerModels?.[route.id];
             const pickActive = (pref) => {

@@ -1079,7 +1079,7 @@ container holding the app. Specify either width or maxWidth, and either height o
           </div>
         </div>
         <div class="config-rows">
-          ${(()=>{let z=n?[{val:"gpt-6.2-astra",label:"6.2-Astra"},{val:"gpt-6.2-sol",label:"6.2-Sol"}]:(t.models||[]).map(re=>({val:re.alias||re.id,label:re.alias||re.id,title:re.id})),R=n?null:i.providerModels?.[t.id],O=re=>{if(n)return re;let he=z.find(ge=>ge.val===re||ge.title===re);return he?he.val:z[0]?.val||""},N=O(R?.taskModel||i.taskModel),Y=O(R?.reviewModel||i.reviewModel),L=re=>z.length?z.map(he=>`<button class="seg-btn ${re===he.val?"active":""}" data-val="${oe(he.val)}"${he.title?` title="${oe(he.title)}"`:""}>${oe(he.label)}</button>`).join(""):'<span class="config-empty">\u8BF7\u5148\u5728\u300C\u7BA1\u7406\u7EBF\u8DEF\u300D\u4E2D\u6DFB\u52A0\u6A21\u578B</span>';return`
+          ${(()=>{let z=n?[{val:"gpt-6.3-astra",label:"6.3-Astra"},{val:"gpt-6.2-sol",label:"6.2-Sol"}]:(t.models||[]).map(re=>({val:re.alias||re.id,label:re.alias||re.id,title:re.id})),R=n?null:i.providerModels?.[t.id],O=re=>{if(n)return re;let he=z.find(ge=>ge.val===re||ge.title===re);return he?he.val:z[0]?.val||""},N=O(R?.taskModel||i.taskModel),Y=O(R?.reviewModel||i.reviewModel),L=re=>z.length?z.map(he=>`<button class="seg-btn ${re===he.val?"active":""}" data-val="${oe(he.val)}"${he.title?` title="${oe(he.title)}"`:""}>${oe(he.label)}</button>`).join(""):'<span class="config-empty">\u8BF7\u5148\u5728\u300C\u7BA1\u7406\u7EBF\u8DEF\u300D\u4E2D\u6DFB\u52A0\u6A21\u578B</span>';return`
           <div class="config-row">
             <span class="config-label">Task \u4E3B\u529B\u6A21\u578B</span>
             <div class="seg-group" data-setting="taskModel">${L(N)}</div>

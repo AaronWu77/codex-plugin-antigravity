@@ -24,7 +24,7 @@ ChatGPT supports the following models:
 
 | Model | Shorthand | Default Role | When Gemini Should Pick It |
 |---|---|---|---|
-| **`gpt-6.2-astra`** | `astra` | Default for `task` | Complex bug root-cause analysis, multi-step feature implementation, tricky refactors |
+| **`gpt-6.3-astra`** | `astra` | Default for `task` | Complex bug root-cause analysis, multi-step feature implementation, tricky refactors |
 | **`gpt-6.2-sol`** | `sol` | Default for `review` & `adversarial-review` | Fast independent code review, design challenge, or quick bounded checks (`--model sol`) |
 
 - **Reasoning effort (`--effort`)**: Overrides the catalog effort or ChatGPT setting, defaulting to **`high`** (`low` \| `medium` \| `high` \| `xhigh` \| `max`). Raise to `xhigh` or `max` for subtle concurrency/architecture bugs. **Never** proactively pass `--effort low` for subagents or tasks unless the user explicitly asks for lower effort.

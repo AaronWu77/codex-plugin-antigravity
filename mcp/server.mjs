@@ -91,7 +91,7 @@ server.registerTool(
   {
     title: "Codex",
     description:
-      "Open the Codex Monitor panel to inspect live ChatGPT/Codex quota (7d / 5h remaining %), today & cumulative token usage, model routing settings (gpt-6.2-astra / gpt-6.2-sol), and recent Codex requests.",
+      "Open the Codex Monitor panel to inspect live ChatGPT/Codex quota (7d / 5h remaining %), today & cumulative token usage, model routing settings (gpt-6.3-astra / gpt-6.2-sol), and recent Codex requests.",
     inputSchema: {
       provider: z.string().optional(),
       forceRefresh: z.boolean().optional().describe("Force a live refresh from codex app-server")

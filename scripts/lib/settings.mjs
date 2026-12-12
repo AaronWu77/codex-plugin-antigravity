@@ -3,15 +3,15 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 
-export const ALLOWED_MODELS = ["gpt-6.2-astra", "gpt-6.2-sol"];
+export const ALLOWED_MODELS = ["gpt-6.3-astra", "gpt-6.2-sol"];
 export const ALLOWED_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
 
 const MODEL_ALIASES = new Map([
-  ["gpt-6.2-astra", "gpt-6.2-astra"],
-  ["6.2-astra", "gpt-6.2-astra"],
-  ["6.2astra", "gpt-6.2-astra"],
-  ["gpt6.2-astra", "gpt-6.2-astra"],
-  ["astra", "gpt-6.2-astra"],
+  ["gpt-6.3-astra", "gpt-6.3-astra"],
+  ["6.3-astra", "gpt-6.3-astra"],
+  ["6.3astra", "gpt-6.3-astra"],
+  ["gpt6.3-astra", "gpt-6.3-astra"],
+  ["astra", "gpt-6.3-astra"],
   ["gpt-6.2-sol", "gpt-6.2-sol"],
   ["6.2-sol", "gpt-6.2-sol"],
   ["6.2sol", "gpt-6.2-sol"],
@@ -20,7 +20,7 @@ const MODEL_ALIASES = new Map([
 ]);
 
 export const DEFAULT_SETTINGS = {
-  taskModel: "gpt-6.2-astra",
+  taskModel: "gpt-6.3-astra",
   reviewModel: "gpt-6.2-sol",
   defaultEffort: "high",
   antiDefensive: true,
@@ -109,7 +109,7 @@ export function saveSettings(patch) {
 
 /**
  * Resolve a user/agent supplied model name or shorthand alias into one of the
- * two locked models (`gpt-6.2-astra` or `gpt-6.2-sol`).
+ * two locked models (`gpt-6.3-astra` or `gpt-6.2-sol`).
  */
 export function resolveModel(input, fallback) {
   if (!input || !String(input).trim()) {

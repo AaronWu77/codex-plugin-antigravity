@@ -21,7 +21,7 @@ node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" <command> [ar
 | `config` | Read or update persistent plugin defaults | `--task-model astra\|sol`, `--review-model sol\|astra`, `--effort low\|medium\|high\|xhigh\|max`, `--anti-defensive on\|off` |
 | `review` | Read-only git diff review (default `gpt-6.2-sol`) | `--provider <id\|alias>`, `--base <ref>`, `--scope auto\|uncommitted\|branch`, `--model`, `--effort`, `--raw`, `--background` |
 | `adversarial-review` | Design-challenging review (default `gpt-6.2-sol`) | Same as `review`; trailing text = focus |
-| `task` | Coding or root-cause task (default `gpt-6.2-astra`) | `--provider <id\|alias>`, `--write`, `--sandbox`, `--model`, `--effort`, `--resume <session-id>`, `--resume-last`, `--raw`, `--background` |
+| `task` | Coding or root-cause task (default `gpt-6.3-astra`) | `--provider <id\|alias>`, `--write`, `--sandbox`, `--model`, `--effort`, `--resume <session-id>`, `--resume-last`, `--raw`, `--background` |
 | `status [job-id] [--all]` | Inspect foreground & background job history | `--all` |
 | `result [job-id]` | Fetch final output of a completed job | Defaults to newest finished |
 | `cancel [job-id]` | Terminate an active background job | Defaults to newest active |

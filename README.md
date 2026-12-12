@@ -4,7 +4,7 @@
 
 # Codex Plugin for Antigravity
 
-**Collaborate with OpenAI Codex (`gpt-6.2-astra` & `gpt-6.2-sol`) directly inside Google Antigravity**
+**Collaborate with OpenAI Codex (`gpt-6.3-astra` & `gpt-6.2-sol`) directly inside Google Antigravity**
 
 **English (Current)** | [简体中文](./docs/README.zh-CN.md)
 
@@ -34,7 +34,7 @@ Task Delegation · Read-Only & Adversarial Code Review · Live MCP Quota & Token
 
 - **Codex Monitor MCP Dashboard (`mcp/`)**: Interactive side-pane dashboard (`codex_dashboard`) displaying 5h/7d quota capsules, reset vouchers, today/7d/total token consumption, and expandable recent request cards with `Input / Output / Cache W / Cache R` breakdowns.
 - **Anti-Defensive Task & Review Delegation**: Ask Antigravity in natural language (or `/codex:*` commands on `agy` CLI) to run read-only reviews, adversarial design critiques, or `--write` implementation tasks via `codex exec`.
-- **Multi-Provider Support**: Works out of the box with ChatGPT OAuth (`gpt-6.2-astra` / `gpt-6.2-sol`) and custom OpenAI-compatible API providers with local secret redaction.
+- **Multi-Provider Support**: Works out of the box with ChatGPT OAuth (`gpt-6.3-astra` / `gpt-6.2-sol`) and custom OpenAI-compatible API providers with local secret redaction.
 - **SSH Remote Usage Merge + Auto-Polling**: Optionally aggregate usage from a remote Linux dev host (`config --remote-host <ssh-host>`). When the remote host is offline or rebooting, the dashboard automatically polls every `10s` until reconnected.
 - **Reliable Job Tracking**: Persists `sessionId` on `thread.started`, falls back to rollout `.jsonl` tail metrics for running/failed jobs, deduplicates `WS` vs. local plugin cards, and prevents Windows `codex exec` stdin exit hangs.
 

@@ -1,7 +1,7 @@
 {
   "name": "codex-antigravity-plugin",
   "version": "0.2.0",
-  "description": "Collaborate with OpenAI Codex (gpt-6.2-astra & gpt-6.2-sol) from Google Antigravity — task delegation, code review, multi-provider routing, and a live MCP Monitor dashboard.",
+  "description": "Collaborate with OpenAI Codex (gpt-6.3-astra & gpt-6.2-sol) from Google Antigravity — task delegation, code review, multi-provider routing, and a live MCP Monitor dashboard.",
   "license": "MIT",
   "private": false,
   "type": "module",
