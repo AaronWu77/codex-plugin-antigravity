@@ -22,12 +22,12 @@ Use the monitor’s **新增线路** to configure an API destination, credential
 
 ChatGPT supports the following models:
 
-| Model | Shorthand | Default Role | When Gemini Should Pick It |
+| Model | Shorthand | Default Role | Notes |
 |---|---|---|---|
-| **`gpt-6.3-astra`** | `astra` | Default for `task` | Complex bug root-cause analysis, multi-step feature implementation, tricky refactors |
-| **`gpt-6.2-sol`** | `sol` | Default for `review` & `adversarial-review` | Fast independent code review, design challenge, or quick bounded checks (`--model sol`) |
+| **`gpt-6.3-astra`** | `astra` | Default for `task` | Configured via Codex Monitor (`Task 主力模型`) |
+| **`gpt-6.2-sol`** | `sol` | Default for `review` & `adversarial-review` | Configured via Codex Monitor (`Review 审查模型`) |
 
-- **Reasoning effort (`--effort`)**: Overrides the catalog effort or ChatGPT setting, defaulting to **`high`** (`low` \| `medium` \| `high` \| `xhigh` \| `max`). Raise to `xhigh` or `max` for subtle concurrency/architecture bugs. **Never** proactively pass `--effort low` for subagents or tasks unless the user explicitly asks for lower effort.
+- **Respect Codex Monitor panel settings by default**: **Do NOT pass `--model` or `--effort`** unless the user explicitly asks for a specific model or effort in their prompt. Omitting them lets `codex-runner.mjs` read the user's live Codex Monitor choices (`Task 主力模型`, `Review 审查模型`, `默认思考强度`).
 - **Anti-defensive mode**: Enabled by default in the runner (suppresses speculative `try/catch`, redundant internal null guards, dead compat shims, and hedging prose). Pass `--raw` only if the user explicitly wants unmodified defaults.
 
 ## 2. Commands & Flags
@@ -36,9 +36,9 @@ ChatGPT supports the following models:
 |---|---|
 | Check CLI & auth setup | `node "$RUNNER" setup [--provider <id\|alias>] [--json]` |
 | View / change default routing | `node "$RUNNER" config [--task-model astra\|sol] [--review-model sol\|astra] [--effort high] [--anti-defensive on\|off]` |
-| Read-only code review | `node "$RUNNER" review [--provider <id\|alias>] [--base <ref>] [--scope auto\|uncommitted\|branch] [--model <alias>] [--effort high] [--raw] [--background]` |
-| Adversarial design critique | `node "$RUNNER" adversarial-review [--provider <id\|alias>] [--base <ref>] [--scope auto\|uncommitted\|branch] [--model <alias>] [--effort high] "<specific risk focus>"` |
-| Delegate diagnosis / coding | `node "$RUNNER" task [--provider <id\|alias>] [--write] [--model astra\|sol] [--effort high] [--raw] [--background] "<prompt>"` |
+| Read-only code review | `node "$RUNNER" review [--provider <id\|alias>] [--base <ref>] [--scope auto\|uncommitted\|branch] [--raw] [--background]` |
+| Adversarial design critique | `node "$RUNNER" adversarial-review [--provider <id\|alias>] [--base <ref>] [--scope auto\|uncommitted\|branch] "<specific risk focus>"` |
+| Delegate diagnosis / coding | `node "$RUNNER" task [--provider <id\|alias>] [--write] [--raw] [--background] "<prompt>"` |
 | Continue a prior Codex session | `node "$RUNNER" task [--provider <id\|alias>] --resume <session-id> [--write] "<follow-up>"` (or `--resume-last`) |
 | Manage jobs | `node "$RUNNER" status [job-id] [--all]` / `result [job-id]` / `cancel [job-id]` |
 

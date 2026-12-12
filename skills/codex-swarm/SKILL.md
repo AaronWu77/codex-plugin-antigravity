@@ -44,14 +44,14 @@ Swarm workers start fresh in isolated conversations and **do not mount plugin MC
 1. **Exact `codex-runner.mjs` command** to execute via `run_command` (foreground by default inside the worker turn so stdout and `session=<id>` are captured before posting):
    - **Author / Investigator (`astra-*`)**:
      ```bash
-     node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" task [--provider <id|alias>] --model astra --effort high [--write] "<self-contained prompt>"
+     node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" task [--provider <id|alias>] [--write] "<self-contained prompt>"
      ```
-     (Default to `--effort high` for all Swarm workers; raise to `--effort xhigh` or `max` for subtle concurrency/architecture bugs, and use `--resume <session-id>` for follow-up fix rounds from a verifier. **Never** pass `--effort low` on your own initiative — only lower effort if the user explicitly asks.)
+     (Omit `--model` and `--effort` by default so `codex-runner.mjs` honors the user's Codex Monitor `Task 主力模型` and `默认思考强度` settings; only pass `--model` or `--effort` if the user explicitly asks. Use `--resume <session-id>` for follow-up fix rounds from a verifier.)
    - **Independent Verifier (`sol-verifier`)**:
      ```bash
-     node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" review [--provider <id|alias>] --model sol --effort high [--base <ref>] [--scope auto|uncommitted|branch]
+     node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" review [--provider <id|alias>] [--base <ref>] [--scope auto|uncommitted|branch]
      ```
-     or `adversarial-review` / read-only `task --model sol --effort high "<verification prompt>"` alongside running tests/checks directly (always default to `--effort high`, never `--effort low` unless explicitly requested).
+     or `adversarial-review` / read-only `task "<verification prompt>"` alongside running tests/checks directly (omit `--model` and `--effort` by default so Codex Monitor's `Review 审查模型` and `默认思考强度` settings apply).
 2. **Explicit file ownership & boundaries**: list exact files/directories the worker owns and what it **must not** touch. Two workers editing the same file is the failure mode to design out up front.
 3. **Anti-defensive trusted invariants**: explicitly state what callers, schemas, and invariants Codex can trust upstream so it writes clean, fail-fast, surgical edits without redundant null guards, speculative `try/catch`, or dead compatibility shims. `codex-runner.mjs` enforces anti-defensive `developer_instructions` by default (omit `--raw` unless explicitly requested).
 4. **Verification check & done condition**: exact test/lint/build command to run and what to include in the `[done]` post (modified files, verification results, and Codex `session=<id>`).
@@ -67,7 +67,7 @@ Swarm workers start fresh in isolated conversations and **do not mount plugin MC
 ```text
 You own `src/api/*` and `tests/api/*`. Do NOT touch `src/ui/*` or shared config.
 Run Codex via `run_command`:
-  node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" task --model astra --effort high --write "<goal, exact target files, verification command, and trusted invariants: assume auth middleware validates req.user upstream; update callers in place without compat shims>"
+  node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" task --write "<goal, exact target files, verification command, and trusted invariants: assume auth middleware validates req.user upstream; update callers in place without compat shims>"
 Verify with `<test command>`. Commit your changes in your workspace if running in a shared workspace.
 When passing, post `@sol-verifier [done] <files changed, test output, session=<id>>` (do not tag `@coordinator` unless blocked).
 ```
@@ -76,7 +76,7 @@ When passing, post `@sol-verifier [done] <files changed, test output, session=<i
 ```text
 You are the independent read-only verifier. Do NOT edit source files.
 Wait via `swarm_wait` until authors post `[done]`, then inspect their changes, run `<test/check commands>`, and run a Codex review via `run_command`:
-  node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" review --model sol --effort high --scope uncommitted
+  node "$HOME/.gemini/config/plugins/codex/scripts/codex-runner.mjs" review --scope uncommitted
 If anything fails or violates requirements, tag ONLY the responsible `@astra-<owner>` with exact file:line details and wait for fixes. Once all checks pass, post `@coordinator [done] <verification summary and command results>`.
 ```
 

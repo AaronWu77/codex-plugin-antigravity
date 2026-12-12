@@ -22,8 +22,8 @@ Parse these execution controls from the user's arguments, strip them from the ta
 |---|---|
 | `--provider <id\|alias>` | Forward to select ChatGPT or a configured API provider (must match original provider when resuming) |
 | `--write` | Enable `workspace-write` sandbox for file edits; omit for read-only diagnosis/investigation (default read-only unless edits are clearly requested) |
-| `--model <alias\|id>` | Override task model (ChatGPT default: `gpt-6.3-astra` / `astra`; `sol` also supported) |
-| `--effort low\|medium\|high\|xhigh\|max` | Override reasoning effort (default: **`high`**; raise to `xhigh` or `max` for subtle bugs; never downgrade to `low` unless explicitly requested) |
+| `--model <alias\|id>` | Forward **only if explicitly requested** by the user; otherwise omit so Codex Monitor's `Task 主力模型` setting applies |
+| `--effort low\|medium\|high\|xhigh\|max` | Forward **only if explicitly requested** by the user; otherwise omit so Codex Monitor's `默认思考强度` setting applies |
 | `--resume <session-id>` | Continue a specific recorded Codex session ID |
 | `--resume-last` | Continue the most recent recorded Codex task session in this workspace (mutually exclusive with `--resume <id>`) |
 | `--raw` | Disable default anti-defensive `developer_instructions` (only if explicitly requested) |
