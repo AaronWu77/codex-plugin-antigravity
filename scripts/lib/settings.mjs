@@ -5,6 +5,7 @@ import path from "node:path";
 
 export const ALLOWED_MODELS = ["gpt-6.3-astra", "gpt-6.2-sol"];
 export const ALLOWED_EFFORTS = ["low", "medium", "high", "xhigh", "max"];
+export const ALLOWED_TRANSPORT_MODES = ["ws-first", "stream-only"];
 
 const MODEL_ALIASES = new Map([
   ["gpt-6.3-astra", "gpt-6.3-astra"],
@@ -23,6 +24,7 @@ export const DEFAULT_SETTINGS = {
   taskModel: "gpt-6.3-astra",
   reviewModel: "gpt-6.2-sol",
   defaultEffort: "high",
+  transportMode: "ws-first",
   antiDefensive: true,
   mergeRemote: false,
   remoteHost: ""
@@ -53,6 +55,7 @@ export function loadSettings() {
         taskModel: typeof raw.taskModel === "string" && raw.taskModel.trim() ? raw.taskModel.trim() : DEFAULT_SETTINGS.taskModel,
         reviewModel: typeof raw.reviewModel === "string" && raw.reviewModel.trim() ? raw.reviewModel.trim() : DEFAULT_SETTINGS.reviewModel,
         defaultEffort: ALLOWED_EFFORTS.includes(raw.defaultEffort) ? raw.defaultEffort : DEFAULT_SETTINGS.defaultEffort,
+        transportMode: ALLOWED_TRANSPORT_MODES.includes(raw.transportMode) ? raw.transportMode : DEFAULT_SETTINGS.transportMode,
         antiDefensive: typeof raw.antiDefensive === "boolean" ? raw.antiDefensive : DEFAULT_SETTINGS.antiDefensive,
         mergeRemote: typeof raw.mergeRemote === "boolean" ? raw.mergeRemote : DEFAULT_SETTINGS.mergeRemote,
         remoteHost: typeof raw.remoteHost === "string" && raw.remoteHost.trim() ? raw.remoteHost.trim() : DEFAULT_SETTINGS.remoteHost,
@@ -91,6 +94,9 @@ export function saveSettings(patch) {
   }
   if (patch.defaultEffort !== undefined) {
     next.defaultEffort = resolveEffort(patch.defaultEffort, current.defaultEffort);
+  }
+  if (patch.transportMode !== undefined) {
+    next.transportMode = resolveTransportMode(patch.transportMode, current.transportMode);
   }
   if (typeof patch.antiDefensive === "boolean") {
     next.antiDefensive = patch.antiDefensive;
@@ -136,4 +142,13 @@ export function resolveEffort(input, fallback = "high") {
     );
   }
   return key;
+}
+
+export function resolveTransportMode(input, fallback = DEFAULT_SETTINGS.transportMode) {
+  const mode = String(input ?? "").trim().toLowerCase();
+  if (!mode) return fallback;
+  if (!ALLOWED_TRANSPORT_MODES.includes(mode)) {
+    throw new Error(`Unsupported transport mode "${input}". Allowed values: ${ALLOWED_TRANSPORT_MODES.join(", ")}.`);
+  }
+  return mode;
 }

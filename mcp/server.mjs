@@ -15,7 +15,7 @@ import { extractLogActivity, readHeadText, readTailText, resolveFileUris, statOf
 import { paths as jobPaths, readMeta } from "../scripts/lib/jobs.mjs";
 import { activeSecrets, deleteProvider, fetchProviderModels, redactSecrets, safeJson, saveProvider, setDefaultProvider, testProviderConnection } from "../scripts/lib/providers.mjs";
 import { saveSettings } from "../scripts/lib/settings.mjs";
-import { buildDashboardSnapshot, computeSnapshotEtag } from "../scripts/lib/usage.mjs";
+import { buildDashboardSnapshot, computeSnapshotEtag, JOB_TRANSPORT_FIELDS } from "../scripts/lib/usage.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const HTML_PATH = path.join(__dirname, "dist", "dashboard.html");
@@ -163,6 +163,7 @@ server.registerTool(
       taskModel: z.string().optional(),
       reviewModel: z.string().optional(),
       defaultEffort: z.string().optional(),
+      transportMode: z.enum(["ws-first", "stream-only"]).optional(),
       antiDefensive: z.boolean().optional(),
       mergeRemote: z.boolean().optional()
     },
@@ -228,7 +229,7 @@ server.registerTool(
     if (!meta) throw new Error("Unknown job.");
     const secrets = activeSecrets();
     const fields = ["id", "kind", "mode", "status", "phase", "providerId", "providerLabel", "baseUrl", "model", "effort", "cwd",
-      "summary", "createdAt", "finishedAt", "sessionId", "tokens", "modifiedFiles", "exitCode"];
+      ...JOB_TRANSPORT_FIELDS, "summary", "createdAt", "finishedAt", "sessionId", "tokens", "modifiedFiles", "exitCode"];
     const safeMeta = JSON.parse(safeJson(Object.fromEntries(fields.map(key => [key, meta[key]])), secrets));
     const p = jobPaths(jobId);
     const limit = tailBytes ?? 16384;

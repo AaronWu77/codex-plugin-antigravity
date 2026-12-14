@@ -9,10 +9,11 @@ import path from "node:path";
 import { createLru, readHeadText, readRolloutTailMetricsCached, statKey, statOf } from "./cache.mjs";
 import { providerEnv, queryAppServer } from "./codex.mjs";
 import { elapsed, jobsRoot, listJobs, paths as jobPaths, pidAlive, readMeta } from "./jobs.mjs";
-import { ALLOWED_EFFORTS, ALLOWED_MODELS, loadSettings, pluginStoreDir, settingsPath } from "./settings.mjs";
-
+import * as pluginSettings from "./settings.mjs";
 import { activeSecrets, fetchOpenAiAdminBilling, loadProviders, publicProviders, redactSecrets, resolveProvider, safeJson } from "./providers.mjs";
 
+const { loadSettings, pluginStoreDir, settingsPath } = pluginSettings;
+export const JOB_TRANSPORT_FIELDS = ["transportMode", "transportPolicy", "fallbackObserved", "fallbackReason"];
 const JOB_ID_RE = /^[a-zA-Z0-9_-]+$/;
 const sessionIdCache = createLru(1024);
 const previewCache = createLru(512);
@@ -516,6 +517,7 @@ async function fetchRemoteUsageData({ remoteHost, providerId, sqlProvider, start
     "      if sid: seen.add(sid)",
     "      tok = m.get('tokens') or {}",
     "      item = {'id':m.get('id',name),'source':'plugin','providerLabel':m.get('providerLabel'),'rawKind':m.get('kind','task'),'model':m.get('model','gpt-6.3-astra'),'effort':m.get('effort','high'),'status':status,'createdAt':m.get('createdAt'),'updatedAt':upd,'finishedAt':fin,'isResume':bool(m.get('isResume')),'cwd':m.get('cwd',''),'sessionId':sid,'summary':m.get('summary',''),'preview':prev,'tokens':int(tok.get('total') or 0),'inputTokens':int(tok.get('input') or 0),'outputTokens':int(tok.get('output') or 0),'cacheWriteTokens':int(tok.get('cacheWrite') or 0),'cacheReadTokens':int(tok.get('cachedInput') or 0),'sizeBytes':sz}",
+    `      item.update({k: m[k] for k in ${JSON.stringify(JOB_TRANSPORT_FIELDS)} if k in m})`,
     "      plugin_items.append(item)",
     "    except Exception: pass",
     "dbp = os.path.join(home, 'state_5.sqlite')",
@@ -604,6 +606,10 @@ async function fetchRemoteUsageData({ remoteHost, providerId, sqlProvider, start
   }
 
   return null;
+}
+
+function jobTransport(job) {
+  return Object.fromEntries(JOB_TRANSPORT_FIELDS.map(key => [key, job[key]]));
 }
 
 function cleanPromptTitle(raw) {
@@ -816,6 +822,7 @@ export async function buildDashboardSnapshot({ provider, viewedProvider = provid
       modeBadge,
       categoryText,
       source: "plugin",
+      ...jobTransport(j),
       model: j.model || "gpt-6.3-astra",
       effort: j.effort || "high",
       status: j.status || "completed",
@@ -884,6 +891,7 @@ export async function buildDashboardSnapshot({ provider, viewedProvider = provid
           modeBadge,
           categoryText,
           source: "remote-plugin",
+          ...jobTransport(item),
           providerLabel: item.providerLabel ?? route.label,
           model: item.model,
           effort: item.effort,
@@ -969,8 +977,9 @@ export async function buildDashboardSnapshot({ provider, viewedProvider = provid
     },
     tokenStats,
     settings,
-    allowedModels: ALLOWED_MODELS,
-    allowedEfforts: ALLOWED_EFFORTS,
+    allowedModels: pluginSettings.ALLOWED_MODELS,
+    allowedEfforts: pluginSettings.ALLOWED_EFFORTS,
+    allowedTransportModes: pluginSettings.ALLOWED_TRANSPORT_MODES ?? ["ws-first", "stream-only"],
     recentRequests
   }, secrets));
 }

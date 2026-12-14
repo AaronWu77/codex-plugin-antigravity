@@ -225,6 +225,16 @@ function esc(s) {
     .replace(/"/g, "&quot;");
 }
 
+function transportBadge({ transportPolicy, fallbackObserved, fallbackReason }) {
+  if (fallbackObserved) {
+    return `<span class="pill-mode" title="${esc(fallbackReason || "WebSocket 已回退至 Stream")}">WS→Stream 回退</span>`;
+  }
+  if (transportPolicy === "ws-enabled") return `<span class="pill-mode" title="已启用 WebSocket">WS</span>`;
+  if (transportPolicy === "stream-only") return `<span class="pill-mode">Stream</span>`;
+  if (transportPolicy === "cli-default") return `<span class="pill-mode">CLI 默认</span>`;
+  return "";
+}
+
 function buildTopLeftCard(snap, route) {
   if (route.auth === "api_key") return { label: "API 线路", value: route.label, sub: route.baseUrl };
   const { account, rateLimits } = snap;
@@ -326,6 +336,7 @@ function renderUnsafe() {
   const leftCard = buildTopLeftCard(snap, route);
   const ts = snap.tokenStats || {};
   const settings = snap.settings || {};
+  const streamOnly = settings.transportMode === "stream-only";
   const windows = snap.rateLimits?.windows || [];
   const accountLabel = snap.account?.label || "Codex";
 
@@ -461,6 +472,7 @@ function renderUnsafe() {
                     <div class="req-line1">
                       <span class="pill-host ${isRemote ? "remote" : ""}">${esc(r.hostBadge || "本地")}</span>
                       <span class="pill-mode">${esc(r.modeBadge || "全量")}</span>
+                      ${transportBadge(r)}
                       ${
                         reqIsActive
                           ? `<span class="pill-live"><span class="live-dot" aria-hidden="true"></span>运行中</span>`
@@ -541,7 +553,10 @@ function renderUnsafe() {
       <div class="panel">
         <div class="panel-title">
           <span>协同路由与反防御策略</span>
-          <div class="toggle-group">
+          <div class="toggle-group" style="flex-wrap: wrap">
+            <button class="toggle-btn ${streamOnly ? "" : "on"}" id="btn-transport" title="切换传输模式为${streamOnly ? "WS 优先" : "仅 Stream"}">
+              ${streamOnly ? "仅 Stream" : "WS 优先"}
+            </button>
             <button class="toggle-btn ${settings.mergeRemote ? "remote-on" : ""}" id="btn-remote" ${settings.remoteHost ? "" : "disabled"} title="${esc(settings.remoteHost || "使用 config --remote-host 配置 SSH 主机")}">
               远端合并 ${settings.mergeRemote ? (snap.remoteConnected ? "ON · 已连接" : "ON · 离线轮询中") : "OFF"}
             </button>
@@ -1016,6 +1031,10 @@ function bindEvents() {
   };
   const refreshBtn = document.getElementById("btn-refresh");
   if (refreshBtn) refreshBtn.onclick = () => refreshData(true);
+
+  document.getElementById("btn-transport").onclick = () => updateSetting({
+    transportMode: snap.settings.transportMode === "stream-only" ? "ws-first" : "stream-only"
+  });
 
   const antiDefBtn = document.getElementById("btn-antidef");
   if (antiDefBtn) {

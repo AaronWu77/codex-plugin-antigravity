@@ -5,6 +5,8 @@ import os from "node:os";
 import path from "node:path";
 import readline from "node:readline";
 
+import { isCustomResponsesProvider } from "./transport.mjs";
+
 /**
  * Resolve the codex binary. Honours CODEX_BIN, then PATH, then common
  * install locations. Returns the command string to spawn.
@@ -91,11 +93,12 @@ export function providerEnv(apiKey) {
   return env;
 }
 
-export function providerArgs(provider) {
-  if (provider.auth === "chatgpt_oauth") return ["-c", "model_provider=openai"];
+export function providerArgs(provider, { supportsWebsockets } = {}) {
+  if (!isCustomResponsesProvider(provider)) return ["-c", "model_provider=openai"];
   const id = "ag_" + provider.id;
   const fields = { name: provider.label, base_url: provider.baseUrl, wire_api: provider.wireApi,
     env_key: "AG_CODEX_REQUEST_KEY", requires_openai_auth: false };
+  if (supportsWebsockets !== undefined) fields.supports_websockets = supportsWebsockets;
   if (provider.retryPolicy !== "default") {
     const retries = provider.retryPolicy === "none" ? 0 : 10;
     fields.request_max_retries = retries;
@@ -159,6 +162,8 @@ export async function probeAppServer(provider, env) {
 /**
  * Build the argv for a `codex exec` invocation.
  * @param {object} o
+ * @param {object} o.provider
+ * @param {boolean} [o.supportsWebsockets]
  * @param {"exec"|"review"} o.kind
  * @param {string} o.cwd
  * @param {string|null} [o.prompt]
@@ -174,7 +179,7 @@ export async function probeAppServer(provider, env) {
  * @returns {string[]}
  */
 export function buildCodexArgs(o) {
-  const args = ["exec", ...providerArgs(o.provider)];
+  const args = ["exec", ...providerArgs(o.provider, { supportsWebsockets: o.supportsWebsockets })];
 
   if (o.kind === "review") {
     args.push("review", "-c", `review_model=${JSON.stringify(o.model)}`);

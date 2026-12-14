@@ -7,7 +7,7 @@
 //   adversarial-review   design-challenging review (defaults to gpt-6.2-sol, effort=high)
 //   task                 delegate coding/diagnosis (defaults to gpt-6.3-astra, effort=high)
 //   status / result / cancel   manage foreground & background jobs
-//   config               inspect or update default models, effort, and anti-defensive mode
+//   config               inspect or update models, effort, transport, and anti-defensive mode
 import { spawn } from "node:child_process";
 import fs from "node:fs";
 import { createInterface } from "node:readline/promises";
@@ -37,10 +37,13 @@ import {
 import {
   ALLOWED_EFFORTS,
   ALLOWED_MODELS,
+  ALLOWED_TRANSPORT_MODES,
   ANTI_DEFENSIVE_INSTRUCTIONS,
   loadSettings,
+  resolveTransportMode,
   saveSettings
 } from "./lib/settings.mjs";
+import { detectWsFallback, recordWsFailure, resolveTransportPlan } from "./lib/transport.mjs";
 
 import {
   activeSecrets, executionEnv, loadProviders, publicProviders, redactSecrets, resolveProvider,
@@ -158,12 +161,13 @@ async function cmdProvider([action, id]) {
 }
 
 function cmdConfig(tokens) {
-  const { flags } = parseFlags(tokens, ["task-model", "review-model", "effort", "anti-defensive", "remote-host", "merge-remote"]);
+  const { flags } = parseFlags(tokens, ["task-model", "review-model", "effort", "transport", "anti-defensive", "remote-host", "merge-remote"]);
   try {
     const patch = {};
     if (flags["task-model"]) patch.taskModel = flags["task-model"];
     if (flags["review-model"]) patch.reviewModel = flags["review-model"];
     if (flags.effort) patch.defaultEffort = flags.effort;
+    if (flags.transport) patch.transportMode = flags.transport;
     if (flags["remote-host"]) patch.remoteHost = flags["remote-host"];
     if (flags["merge-remote"]) patch.mergeRemote = ["on", "true"].includes(flags["merge-remote"]);
     if (flags["anti-defensive"] !== undefined) {
@@ -171,7 +175,8 @@ function cmdConfig(tokens) {
       patch.antiDefensive = !["off", "false", "0", "no"].includes(v);
     }
     const next = Object.keys(patch).length > 0 ? saveSettings(patch) : loadSettings();
-    print(JSON.stringify({ allowedModels: ALLOWED_MODELS, allowedEfforts: ALLOWED_EFFORTS, settings: next }, null, 2) + "\n");
+    print(JSON.stringify({ allowedModels: ALLOWED_MODELS, allowedEfforts: ALLOWED_EFFORTS,
+      allowedTransportModes: ALLOWED_TRANSPORT_MODES, settings: next }, null, 2) + "\n");
     return 0;
   } catch (err) {
     print(`Error: ${err.message}\n`);
@@ -184,7 +189,7 @@ function cmdConfig(tokens) {
 // ---------------------------------------------------------------------------
 
 function cmdReview(kind, tokens) {
-  const { flags, rest } = parseFlags(tokens, ["base", "scope", "provider", "model", "effort"]);
+  const { flags, rest } = parseFlags(tokens, ["base", "scope", "provider", "model", "effort", "transport"]);
   const settings = loadSettings();
   const provider = resolveProvider(flags.provider);
   const { model, effort } = resolveRoute(provider, flags, settings.reviewModel, settings, "review");
@@ -221,6 +226,7 @@ function cmdReview(kind, tokens) {
     providerLabel: provider.label,
     baseUrl: provider.baseUrl ?? null,
     mode: background ? "background" : "foreground",
+    transportMode: resolveTransportMode(flags.transport, settings.transportMode),
     cwd: CWD,
     model,
     effort,
@@ -229,7 +235,7 @@ function cmdReview(kind, tokens) {
     summary: `${kind} (${target.scope}${focus ? `: ${shorten(focus, 40)}` : ""})`
   };
 
-  const args = buildCodexArgs({
+  return startJob(jobMeta, {
     provider,
     kind: "review",
     cwd: CWD,
@@ -241,8 +247,6 @@ function cmdReview(kind, tokens) {
     uncommitted: target.scope !== "branch",
     json: true
   });
-
-  return startJob(jobMeta, args, provider);
 }
 
 // ---------------------------------------------------------------------------
@@ -250,7 +254,7 @@ function cmdReview(kind, tokens) {
 // ---------------------------------------------------------------------------
 
 function cmdTask(tokens) {
-  const { flags, rest } = parseFlags(tokens, ["provider", "model", "effort", "sandbox", "resume"]);
+  const { flags, rest } = parseFlags(tokens, ["provider", "model", "effort", "transport", "sandbox", "resume"]);
   const settings = loadSettings();
   const provider = resolveProvider(flags.provider);
   const { model, effort } = resolveRoute(provider, flags, settings.taskModel, settings, "task");
@@ -258,7 +262,7 @@ function cmdTask(tokens) {
   const prompt = rest.join(" ").trim();
   if (!prompt) {
     print(
-      "No task text provided. Usage: task [--provider <id|alias>] [--model <alias|id>] [--effort high|xhigh|max] [--background] [--write] [--resume <id>|--resume-last] [--raw] <prompt>\n"
+      "No task text provided. Usage: task [--provider <id|alias>] [--model <alias|id>] [--effort high|xhigh|max] [--transport ws-first|stream-only] [--background] [--write] [--resume <id>|--resume-last] [--raw] <prompt>\n"
     );
     return 1;
   }
@@ -277,6 +281,7 @@ function cmdTask(tokens) {
     providerLabel: provider.label,
     baseUrl: provider.baseUrl ?? null,
     mode: background ? "background" : "foreground",
+    transportMode: resolveTransportMode(flags.transport, settings.transportMode),
     cwd: CWD,
     model,
     effort,
@@ -286,7 +291,7 @@ function cmdTask(tokens) {
     summary: shorten(prompt)
   };
 
-  const args = buildCodexArgs({
+  return startJob(jobMeta, {
     provider,
     kind: "exec",
     cwd: CWD,
@@ -299,19 +304,20 @@ function cmdTask(tokens) {
     json: true,
     skipGitCheck: !isGitRepo(CWD)
   });
-
-  return startJob(jobMeta, args, provider);
 }
 
 // ---------------------------------------------------------------------------
 // foreground & background execution
 // ---------------------------------------------------------------------------
 
-async function startJob(jobMeta, args, provider) {
+async function startJob(jobMeta, options) {
+  const { provider } = options;
+  const transportPlan = resolveTransportPlan(provider, jobMeta.transportMode);
+  const args = buildCodexArgs({ ...options, supportsWebsockets: transportPlan.supportsWebsockets });
   const env = executionEnv(provider);
-  const secrets = activeSecrets();
-  createJob(jobMeta);
-  if (jobMeta.mode === "foreground") return executeForeground(jobMeta, args, env, secrets);
+  const invocation = { args, secrets: activeSecrets(), transportPlan };
+  createJob({ ...jobMeta, transportPolicy: transportPlan.transportPolicy, fallbackObserved: false, fallbackReason: null });
+  if (jobMeta.mode === "foreground") return executeForeground(jobMeta, env, invocation);
 
   // Hand off the frozen invocation over a private pipe. Job metadata only contains display fields.
   const child = spawn(process.execPath, [__filename, "__run-job", jobMeta.id], {
@@ -321,7 +327,7 @@ async function startJob(jobMeta, args, provider) {
     await new Promise((resolve, reject) => {
       child.once("error", reject);
       child.stdin.once("error", reject);
-      child.stdin.end(JSON.stringify({ args, apiKey: env.AG_CODEX_REQUEST_KEY, secrets }), resolve);
+      child.stdin.end(JSON.stringify({ ...invocation, apiKey: env.AG_CODEX_REQUEST_KEY }), resolve);
     });
   } catch (err) {
     updateMeta(jobMeta.id, { status: "failed", phase: "worker launch failed", finishedAt: new Date().toISOString() });
@@ -332,19 +338,28 @@ async function startJob(jobMeta, args, provider) {
   return 0;
 }
 
-async function executeJob(meta, args, env, secrets) {
+async function executeJob(meta, env, { args, secrets, transportPlan }) {
   const p = paths(meta.id);
   updateMeta(meta.id, { status: "running", phase: "codex working", pid: process.pid });
   const stdout = [];
   const stderr = [];
   const acc = createJsonlAccumulator();
   let persistedSessionId = meta.sessionId || null;
+  let fallbackReason = null;
   const log = fs.openSync(p.log, "w", 0o600);
   let code;
   try {
     code = await runCodex(args, { cwd: meta.cwd, env, timeoutMs: 55 * 60 * 1000, onLine(source, line) {
       const safe = redactSecrets(line, secrets);
       fs.writeSync(log, safe + "\n");
+      // Codex owns the in-flight fallback. Only change transport for future jobs.
+      if (!fallbackReason) {
+        fallbackReason = detectWsFallback(source, line);
+        if (fallbackReason) {
+          if (transportPlan.supportsWebsockets) recordWsFailure(transportPlan.providerKey, fallbackReason);
+          updateMeta(meta.id, { fallbackObserved: true, fallbackReason });
+        }
+      }
       if (source === "stdout") {
         stdout.push(safe);
         acc.push(safe);
@@ -377,8 +392,8 @@ async function executeJob(meta, args, env, secrets) {
   return { finished, code, body, stderr: stderr.join("\n") };
 }
 
-async function executeForeground(meta, args, env, secrets) {
-  const { finished, code, body, stderr } = await executeJob(meta, args, env, secrets);
+async function executeForeground(meta, env, invocation) {
+  const { finished, code, body, stderr } = await executeJob(meta, env, invocation);
   const fields = [`provider=${meta.providerLabel}`, `model=${meta.model}`, `effort=${meta.effort}`,
     `sandbox=${meta.sandbox}`, `elapsed=${elapsed(finished)}`];
   if (finished.tokens.total) fields.push(`tokens=${formatCompactTokens(finished.tokens.total)}`);
@@ -391,8 +406,8 @@ async function executeForeground(meta, args, env, secrets) {
 
 async function runJob(id) {
   const meta = readMeta(id);
-  const { args, apiKey, secrets } = JSON.parse(await readStdin());
-  await executeJob(meta, args, providerEnv(apiKey), secrets);
+  const { apiKey, ...invocation } = JSON.parse(await readStdin());
+  await executeJob(meta, providerEnv(apiKey), invocation);
   return 0;
 }
 
